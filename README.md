@@ -2,6 +2,10 @@
 
 Aplikasi ujian Bahasa Arab untuk SMP kelas VII, VIII, dan IX. **Versi ini tidak memakai server, PostgreSQL, maupun Neon.** Seluruhnya berupa berkas HTML/CSS/JavaScript yang bisa dihosting di GitHub Pages, Netlify, Vercel (static), atau server web biasa. Tampilan dan menu tetap sama dengan versi sebelumnya.
 
+## Isi bank soal awal
+
+Paket ini sudah memuat **90 soal pilihan ganda Bahasa Arab**, terdiri dari 30 soal untuk kelas VII, 30 soal kelas VIII, dan 30 soal kelas IX. Materi mencakup salam, ta'aruf, sekolah, angka, keluarga, profesi, hobi, fi'il, kesehatan, perjalanan, lingkungan, dan pemahaman teks. Guru dapat menambah soal melalui menu Bank Soal atau impor CSV.
+
 ## Cara kerja (penting dipahami)
 
 Tanpa server, tidak ada database bersama. Pembagian datanya:
@@ -32,6 +36,7 @@ Jika data publik tidak memuat kunci, perangkat admin yang baru tidak dapat mengu
 
 Mohon dibaca sebelum dipakai untuk ujian resmi:
 
+- **Penting saat pertama kali deploy:** bank soal awal di `data/data.js` berisi kunci jawaban agar admin dapat mengelola dan menilai soal. Lakukan setup admin dan terbitkan ulang `data.js` melalui Pengaturan dengan opsi kunci jawaban tidak dicentang. File hasil terbitan itulah yang harus dipakai untuk akses siswa. Jangan bagikan file sumber awal kepada siswa.
 - **Kata sandi bukan benteng keamanan.** `data.js` dapat diunduh siapa pun, termasuk hash kata sandi (PBKDF2-SHA256, 150.000 iterasi). Kata sandi hanya mencegah salah masuk akun, bukan penyerang yang bertekad.
 - **Tidak ada pembatasan percobaan login** dan tidak ada log pusat.
 - **Waktu ujian memakai jam perangkat siswa.** Siswa yang mengubah jam bisa memperpanjang waktu. Berkas yang dikumpulkan melewati durasi ditandai ⚠ saat diimpor, tetapi tidak ditolak.
@@ -60,7 +65,7 @@ Tidak ada langkah build. Unggah isi folder ini (cukup `index.html`, `style.css`,
 
 - **GitHub Pages:** push ke repository, Settings → Pages → Deploy from branch → root. `.nojekyll` sudah disertakan.
 - **Netlify:** seret-lepas folder ke netlify.com/drop, atau hubungkan repository (build command kosong, publish directory `.`).
-- **Vercel:** Framework Preset *Other*, build command dan output directory dikosongkan.
+- **Vercel:** Import repository GitHub. Pilih Framework Preset *Other*. Biarkan Build Command kosong dan Output Directory kosong atau `.`. Pastikan Root Directory menunjuk ke folder yang berisi `index.html`, `app.js`, `style.css`, `js/`, dan `data/`. File `vercel.json` sudah disertakan. Tidak perlu Environment Variables, database, serverless functions, maupun perintah build.
 
 Untuk memperbarui data: ganti `data/data.js` lalu deploy ulang. Berkas ini selalu diambil baru (`?t=`) sehingga siswa tidak tertahan cache lama; sebagian hosting mungkin menyimpan cache beberapa menit.
 

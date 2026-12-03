@@ -1,0 +1,2 @@
+/* Arabic CBT SMP - data publik. Berkas ini dibuat oleh aplikasi (Pengaturan > Unduh data.js). Jangan diedit manual. */
+window.ACBT_DATA = {"rev":0,"updated_at":null,"keys_stripped":false,"settings":{"exam_utc_offset":"+07:00","include_answer_keys":false},"seq":{"users":0,"materials":0,"questions":0,"exams":0},"users":[],"academic_years":[{"id":1,"name":"2026/2027","is_active":1}],"materials":[],"questions":[],"exams":[],"exam_questions":[]};

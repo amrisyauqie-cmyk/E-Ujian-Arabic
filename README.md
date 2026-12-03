@@ -1,101 +1,86 @@
-# Arabic CBT SMP — Neon PostgreSQL Edition
+# Arabic CBT SMP — Versi Situs Statis
 
-Aplikasi ujian Bahasa Arab untuk SMP kelas VII, VIII, dan IX. **Versi ini sudah memakai PostgreSQL/Neon, bukan SQLite.** UI asli (HTML/CSS/JavaScript) dipertahankan. Backend tetap Express.js dan siap diimpor ke Vercel sebagai proyek Express.
+Aplikasi ujian Bahasa Arab untuk SMP kelas VII, VIII, dan IX. **Versi ini tidak memakai server, PostgreSQL, maupun Neon.** Seluruhnya berupa berkas HTML/CSS/JavaScript yang bisa dihosting di GitHub Pages, Netlify, Vercel (static), atau server web biasa. Tampilan dan menu tetap sama dengan versi sebelumnya.
 
-## Apa yang diubah dari ZIP asli?
+## Cara kerja (penting dipahami)
 
-- `better-sqlite3` dihapus total; akses database memakai `pg` dengan parameter SQL `$1`, `$2`, dan koneksi Neon pooled.
-- 9 tabel data utama dimigrasikan sebagai skema PostgreSQL; ditambah 1 tabel `session` untuk sesi login persisten.
-- `src/db.js` berisi pool database dan transaksi PostgreSQL.
-- Endpoint siswa, bank soal, materi, ujian, jawaban, penilaian, hasil, dan template Excel menggunakan `async/await`.
-- Upload Excel memakai memori sementara (maksimum 5 MB), tidak bergantung pada disk sementara Vercel.
-- Autosave jawaban memakai `UPSERT` dalam transaksi dengan penguncian sesi sehingga tidak menimpa ujian yang sudah dikumpulkan.
-- Browser mencatat perubahan yang belum terkonfirmasi di `localStorage` pada perangkat yang sama, mencoba mengirim ulang ketika terhubung, dan menunggu autosave sebelum submit manual. **Jawaban yang masih belum terkirim ketika perangkat rusak atau tenggat habis tidak dijamin tersimpan di Neon.** Gunakan perangkat pribadi/terpercaya; hapus data browser perangkat bersama.
-- Pengguna admin **tidak** lagi mempunyai password bawaan yang bisa ditebak. Admin dibuat melalui inisialisasi pertama menggunakan `ADMIN_PASSWORD`.
-- Halaman Pengaturan mendukung mengganti password akun sendiri.
-- Node.js untuk Vercel dipasang ke versi **24.x**, agar tidak otomatis memilih Node 26 pada deploy baru.
+Tanpa server, tidak ada database bersama. Pembagian datanya:
 
-## A. Siapkan database Neon khusus proyek ini
+| Data | Disimpan di | Dibagikan lewat |
+|---|---|---|
+| Akun siswa, bank soal, paket ujian, materi | Draf di browser admin | Berkas `data/data.js` yang **diunduh admin dan diunggah ke hosting** |
+| Jawaban dan sesi ujian siswa | `localStorage` perangkat siswa | **Berkas hasil (.json)** yang dikirim siswa ke guru |
+| Nilai | Dihitung ulang di perangkat guru | Menu *Hasil Ujian → Impor Berkas Hasil Siswa* |
 
-1. Buka https://console.neon.tech lalu buat **proyek Neon baru** bernama misalnya `arabic-cbt-smp` (jangan gunakan database proyek lain).
-2. Klik **Connect**, aktifkan **Connection pooling** dan salin URL PostgreSQL yang host-nya memuat `-pooler`.
-3. Jangan mengirimkan connection string atau password ke chat atau memasukkannya ke GitHub. Masukkan langsung ke `.env` lokal dan **Environment Variables** Vercel.
-4. URL Neon sebaiknya mengandung `sslmode=require`.
+Alurnya:
 
-## B. Jalankan di laptop dan buat tabel + admin
+1. **Guru** membuka situs, membuat akun admin pertama, lalu mengisi siswa, materi, soal, dan paket ujian.
+2. Guru membuka **Pengaturan → Unduh data.js (Terbitkan)** dan mengganti `data/data.js` di hosting.
+3. **Siswa** membuka situs, masuk, mengerjakan ujian (jawaban tersimpan otomatis di perangkat), lalu menekan *Kumpulkan*. Berkas hasil terunduh otomatis; siswa mengirimkannya ke guru (WhatsApp, email, Google Classroom, dsb.). Tombol *Unduh* juga ada di *Riwayat Ujian*.
+4. Guru mengimpor semua berkas hasil di **Hasil Ujian**. Nilai dihitung ulang dari jawaban, sehingga skor di berkas tidak dipercaya begitu saja. Rekap bisa diunduh sebagai CSV.
 
-Pastikan Node.js 24 terpasang. Dari folder proyek:
+## Mode data publik: ujian atau latihan
+
+Pengaturan → *Sertakan kunci jawaban di data publik*:
+
+- **Tidak dicentang (bawaan, untuk ujian):** kunci jawaban dan pembahasan dibuang dari `data.js`. Siswa tidak bisa melihatnya, tetapi nilai baru muncul setelah guru mengimpor hasil (siswa melihat "Menunggu guru").
+- **Dicentang (untuk latihan):** siswa langsung melihat nilai, tetapi siapa pun yang membuka `data/data.js` dapat membaca kunci jawaban.
+
+Jika data publik tidak memuat kunci, perangkat admin yang baru tidak dapat mengubah soal atau mengekspor (agar kunci tidak tertimpa kosong). Pulihkan dulu **Cadangan Penuh** dari perangkat admin yang asli.
+
+## Keterbatasan dibanding versi server
+
+Mohon dibaca sebelum dipakai untuk ujian resmi:
+
+- **Kata sandi bukan benteng keamanan.** `data.js` dapat diunduh siapa pun, termasuk hash kata sandi (PBKDF2-SHA256, 150.000 iterasi). Kata sandi hanya mencegah salah masuk akun, bukan penyerang yang bertekad.
+- **Tidak ada pembatasan percobaan login** dan tidak ada log pusat.
+- **Waktu ujian memakai jam perangkat siswa.** Siswa yang mengubah jam bisa memperpanjang waktu. Berkas yang dikumpulkan melewati durasi ditandai ⚠ saat diimpor, tetapi tidak ditolak.
+- **Jawaban bisa dipalsukan** dengan mengedit berkas hasil sebelum dikirim. Impor hanya memastikan siswa, paket ujian, dan soal cocok.
+- **Satu perangkat per sesi ujian.** Sesi tidak berpindah antar perangkat. Menghapus data browser atau ganti perangkat sebelum mengumpulkan akan menghilangkan jawaban.
+- **Data admin ada di browser.** Unduh *Cadangan Penuh* secara berkala (Pengaturan). Menghapus data situs di browser menghapus draf dan hasil yang sudah diimpor.
+- **Kapasitas browser (sekitar 5–10 MB)** cukup untuk ribuan siswa dan hasil, karena jawaban mentah tidak disimpan di perangkat guru setelah dinilai.
+- Perubahan data (soal baru, siswa baru, kata sandi baru) baru terlihat siswa setelah `data.js` diterbitkan ulang.
+
+Untuk ujian bertaruhan tinggi (ujian akhir, 2.000 peserta serentak) yang memerlukan pengumpulan jawaban terpusat dan jam server, gunakan kembali versi dengan server, atau tambahkan layanan pengumpul hasil seperti Google Forms/Apps Script.
+
+## Menjalankan di laptop
+
+Perlu Node.js 20+ (hanya untuk server uji lokal; aplikasinya sendiri tanpa dependensi):
 
 ```bash
-npm install
-cp .env.example .env
+npm start      # http://localhost:8080
+npm test       # uji logika + uji alur antarmuka (tanpa browser)
 ```
 
-Di Windows PowerShell, gunakan `Copy-Item .env.example .env` sebagai pengganti `cp`.
+Atau cukup `python3 -m http.server 8080` di folder ini. Buka lewat `http://localhost` atau `https://`, bukan `file://`, karena hash kata sandi memakai WebCrypto.
 
-Buka `.env` dan atur:
+## Deploy
 
-- `DATABASE_URL`: URL koneksi Neon dengan pooling.
-- `SESSION_SECRET`: string acak **minimal 32 karakter**.
-- `ADMIN_PASSWORD`: password admin unik **minimal 12 karakter**.
-- `ADMIN_USERNAME`: biasanya `admin`.
-- `EXAM_UTC_OFFSET`: default `+07:00` (WIB). Gunakan `+08:00` untuk WITA atau `+09:00` untuk WIT.
+Tidak ada langkah build. Unggah isi folder ini (cukup `index.html`, `style.css`, `app.js`, `js/`, `data/`; folder `dev/` dan `tests/` tidak diperlukan).
 
-Lalu jalankan:
+- **GitHub Pages:** push ke repository, Settings → Pages → Deploy from branch → root. `.nojekyll` sudah disertakan.
+- **Netlify:** seret-lepas folder ke netlify.com/drop, atau hubungkan repository (build command kosong, publish directory `.`).
+- **Vercel:** Framework Preset *Other*, build command dan output directory dikosongkan.
 
-```bash
-npm run db:init
-npm run check
-npm start
-```
+Untuk memperbarui data: ganti `data/data.js` lalu deploy ulang. Berkas ini selalu diambil baru (`?t=`) sehingga siswa tidak tertahan cache lama; sebagian hosting mungkin menyimpan cache beberapa menit.
 
-Buka `http://localhost:3000`. Login sebagai admin menggunakan username dan password yang diatur sendiri.
+## Impor soal
 
-> `db:init` membuat struktur database dengan `sql/001_initial.sql`, menambah tahun ajaran pertama, dan membuat admin hanya jika belum ada. Menjalankannya lagi **tidak** mengganti password admin. Untuk memperbarui password, login lalu buka Pengaturan.
+Bank Soal → *Unduh Template (CSV)*, isi, lalu *Impor Excel/CSV*. CSV bekerja tanpa internet (pemisah koma atau titik koma). Berkas `.xlsx`/`.xls` memuat pustaka SheetJS dari CDN saat dibutuhkan, jadi perlu internet; jika tidak ada, simpan sebagai CSV. Kolom `materi` yang judulnya sama dengan materi pada kelas itu akan otomatis tertaut.
 
-## C. Deploy ke Vercel
+## Struktur berkas
 
-1. Unggah **folder isi proyek** ini ke repository GitHub untuk Arabic CBT SMP (jangan mengunggah `.env`). Jika repository sudah ada, cukup ganti file lama dengan file dalam ZIP ini.
-2. Buka https://vercel.com/new dan impor repository tersebut. Pilih **Express** jika diminta, dengan **Root Directory** pada folder yang memiliki `package.json`.
-3. Set Node.js **24.x**; sudah dipin di `package.json`.
-4. Pada **Settings → Environment Variables**, tambahkan:
-   - `DATABASE_URL` = URL **Neon pooled** untuk database khusus Arabic CBT.
-   - `SESSION_SECRET` = secret yang panjang dan acak, **sama untuk semua deployment yang perlu berbagi sesi**.
-   - `NODE_ENV` = `production` (jika tidak otomatis diatur Vercel).
-   - `EXAM_UTC_OFFSET` = `+07:00` (atau sesuai zona sekolah).
-5. **Jalankan `npm run db:init` dari laptop sebelum deployment**, sehingga tabel dan akun admin sudah ada di Neon. Jika menyetel `ADMIN_PASSWORD` hanya untuk inisialisasi, variabel tersebut **tidak diperlukan** pada runtime Vercel.
-6. Deploy, lalu buka `https://<alamat-project-vercel>/api/health`. Respons berhasil: `{"ok":true,"app":"Arabic CBT SMP","database":"PostgreSQL"}`.
-7. Tes login admin, tambah siswa, impor soal, buat ujian, login siswa, mulai ujian, autosave, refresh/lanjutkan, submit, dan cek hasil.
-
-**Jangan** menambahkan `better-sqlite3` kembali atau menggunakan folder SQLite untuk penyimpanan produksi. Tidak diperlukan `vercel.json` khusus untuk framework Express; Vercel mendeteksi `src/server.js` yang mengekspor Express `app`.
-
-## D. File penting
-
-| File | Fungsi |
+| Berkas | Fungsi |
 |---|---|
-| `src/db.js` | PostgreSQL pool, query, transaksi |
-| `src/server.js` | API Express dan endpoint autosave/submit |
-| `sql/001_initial.sql` | Skema 9 tabel utama + tabel session |
-| `scripts/init-db.js` | Inisialisasi database dan admin awal |
-| `public/` | Antarmuka yang dipertahankan, dengan autosave tambahan |
-| `.env.example` | Template environment tanpa kredensial nyata |
+| `index.html` | Memuat `data/data.js`, `js/store.js`, lalu `app.js` |
+| `app.js`, `style.css` | Antarmuka (sama seperti sebelumnya; ditambah menu penerbitan, cadangan, dan impor hasil) |
+| `js/store.js` | Pengganti Express + PostgreSQL: semua "endpoint" berjalan di browser |
+| `data/data.js` | Data publik hasil ekspor admin (awalnya kosong) |
+| `tests/` | Uji otomatis (`npm test`) |
+| `dev/serve.js` | Server statis uji lokal |
 
-## E. Catatan keamanan dan kesiapan ujian massal
+## Yang dihapus dari versi sebelumnya
 
-- **Belum diuji load 2.000 peserta bersamaan.** Lakukan load test end-to-end dan pantau latensi, throughput, penggunaan Compute Neon, serta pemakaian Vercel Functions; pilih paket berdasarkan hasil pengujian.
-- Sesi login tersimpan di Neon; tidak menggunakan Express MemoryStore. Gunakan `SESSION_SECRET` konsisten pada semua instance.
-- Fitur auto-save tidak menghapus jawaban yang **sudah** dikonfirmasi tersimpan oleh database. Namun browser tidak selalu dapat menjamin jawaban yang belum dikirim saat listrik/koneksi mati.
-- Deadline ujian dijalankan berdasarkan timestamp server. Input form tanggal/waktu `datetime-local` ditafsirkan sesuai `EXAM_UTC_OFFSET`.
-- Backup database/restore drills, peraturan ujian, audit keamanan, rate-limit login, monitoring, dan load testing masih harus dilakukan sebelum ujian resmi berskala besar.
-- `show_result=false` menyembunyikan skor dari API hasil siswa dan respons setelah submit, bukan hanya pada UI.
-- File ZIP **tidak mengandung data peserta/SQLite operasional**. Untuk memindahkan SQLite yang sudah berisi data dari perangkat lain, diperlukan migrasi data terpisah dan verifikasi integritas.
-- PostgreSQL bisa digunakan secara permanen di Neon; jangan gunakan `.env` pada repository publik.
+`src/server.js`, `src/db.js`, `scripts/init-db.js`, `sql/001_initial.sql`, `.env.example`, `uploads/`, dan dependensi `express`, `pg`, `connect-pg-simple`, `bcryptjs`, `multer`, `xlsx`, `helmet`, `dotenv`. Tidak ada lagi `DATABASE_URL`, `SESSION_SECRET`, atau variabel lingkungan apa pun. Zona waktu jadwal (`EXAM_UTC_OFFSET`) kini diatur di Pengaturan.
 
-## Verifikasi dasar
-
-```bash
-npm run check
-npm test
-```
-
-`npm run check` memeriksa sintaks, sedangkan `npm test` memeriksa struktur proyek secara statis. Keduanya **bukan** pengganti pengujian aplikasi dengan koneksi Neon nyata.
+**Data lama di PostgreSQL tidak ikut terbawa.** Versi awal tidak menyertakan data operasional; bila ada data di Neon yang perlu dipindahkan, ekspor dan impor siswa/soal perlu dilakukan terpisah (soal dapat diimpor lewat CSV).

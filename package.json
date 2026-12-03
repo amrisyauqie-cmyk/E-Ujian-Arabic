@@ -1,28 +1,12 @@
 {
-  "name": "arabic-cbt-smp",
+  "name": "arabic-cbt-smp-static",
   "version": "2.0.0",
   "private": true,
-  "description": "Aplikasi ujian Bahasa Arab SMP - Express.js + PostgreSQL Neon",
-  "main": "src/server.js",
+  "description": "Aplikasi ujian Bahasa Arab SMP - situs statis tanpa server dan tanpa database",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch --env-file=.env src/server.js",
-    "db:init": "node scripts/init-db.js",
-    "check": "node --check src/db.js && node --check src/server.js && node --check scripts/init-db.js && node --check public/app.js",
-    "test": "node tests/static-check.js"
+    "start": "node dev/serve.js",
+    "check": "node --check js/store.js && node --check app.js && node --check dev/serve.js && node --check tests/store.test.js",
+    "test": "node tests/store.test.js && node tests/ui-smoke.test.js"
   },
-  "engines": {
-    "node": "24.x"
-  },
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "connect-pg-simple": "^10.0.0",
-    "dotenv": "^16.4.5",
-    "express": "^4.21.2",
-    "express-session": "^1.18.1",
-    "helmet": "^8.0.0",
-    "multer": "^2.0.2",
-    "pg": "^8.13.1",
-    "xlsx": "^0.18.5"
-  }
+  "engines": { "node": ">=20" }
 }

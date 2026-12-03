@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arabic CBT SMP</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"><div class="loading">Memuat aplikasi...</div></div>
+<noscript><div class="loading">Aplikasi ini memerlukan JavaScript.</div></noscript>
+<script>
+// Urutan muat: data/data.js (data publik, selalu diambil baru) -> js/store.js -> app.js.
+// data.js boleh tidak ada; aplikasi lalu mulai dari data kosong dan meminta pembuatan akun admin.
+(function () {
+  var v = Date.now(), build = '2.0.0';
+  function load(src, next) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = s.onerror = next || function () {};
+    document.head.appendChild(s);
+  }
+  load('data/data.js?t=' + v, function () {
+    load('js/store.js?v=' + build, function () { load('app.js?v=' + build); });
+  });
+})();
+</script>
+</body>
+</html>

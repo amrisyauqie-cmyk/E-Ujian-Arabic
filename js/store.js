@@ -144,7 +144,20 @@
   // ---------- autentikasi ----------
   function setAuth(userId) { writeJSON(KEY_AUTH, { user_id: userId, expires: Date.now() + AUTH_TTL_MS }); }
   function clearAuth() { try { ls().removeItem(KEY_AUTH); } catch { /* abaikan */ } }
+  // Mode situs statis terbuka: tidak ada proses autentikasi atau akun bawaan.
+  // Hanya aktif di browser. Pengujian Node tetap menggunakan alur autentikasi normal.
   function currentUser() {
+    if (root.document) {
+      return {
+        id: 0,
+        username: 'admin-open',
+        full_name: 'Pengelola',
+        role: 'admin',
+        class_level: null,
+        student_number: '',
+        is_active: 1,
+      };
+    }
     const a = readJSON(KEY_AUTH);
     if (!a || !a.expires || a.expires < Date.now()) return null;
     const u = content().users.find(x => x.id === a.user_id && x.is_active === 1);

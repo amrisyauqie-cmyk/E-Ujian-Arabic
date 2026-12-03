@@ -6,6 +6,10 @@ Aplikasi ujian Bahasa Arab untuk SMP kelas VII, VIII, dan IX. **Versi ini tidak 
 
 Paket ini sudah memuat **90 soal pilihan ganda Bahasa Arab**, terdiri dari 30 soal untuk kelas VII, 30 soal kelas VIII, dan 30 soal kelas IX. Materi mencakup salam, ta'aruf, sekolah, angka, keluarga, profesi, hobi, fi'il, kesehatan, perjalanan, lingkungan, dan pemahaman teks. Guru dapat menambah soal melalui menu Bank Soal atau impor CSV.
 
+## Mode akses tanpa login
+
+Aplikasi dibuka langsung ke dashboard pengelola tanpa username dan kata sandi. Tidak ada akun admin bawaan dan tidak ada halaman login. Pengaturan ini cocok untuk demo atau penggunaan terbatas pada perangkat yang dipercaya. **Siapa pun yang membuka alamat website dapat mengakses menu pengelola, mengubah data lokal browser, dan mengunduh data yang diterbitkan. Jangan gunakan untuk ujian rahasia atau data siswa sensitif di internet publik.**
+
 ## Cara kerja (penting dipahami)
 
 Tanpa server, tidak ada database bersama. Pembagian datanya:
@@ -18,7 +22,7 @@ Tanpa server, tidak ada database bersama. Pembagian datanya:
 
 Alurnya:
 
-1. **Guru** membuka situs, membuat akun admin pertama, lalu mengisi siswa, materi, soal, dan paket ujian.
+1. **Guru** membuka situs dan langsung masuk ke dashboard pengelola, lalu mengisi siswa, materi, soal, dan paket ujian.
 2. Guru membuka **Pengaturan → Unduh data.js (Terbitkan)** dan mengganti `data/data.js` di hosting.
 3. **Siswa** membuka situs, masuk, mengerjakan ujian (jawaban tersimpan otomatis di perangkat), lalu menekan *Kumpulkan*. Berkas hasil terunduh otomatis; siswa mengirimkannya ke guru (WhatsApp, email, Google Classroom, dsb.). Tombol *Unduh* juga ada di *Riwayat Ujian*.
 4. Guru mengimpor semua berkas hasil di **Hasil Ujian**. Nilai dihitung ulang dari jawaban, sehingga skor di berkas tidak dipercaya begitu saja. Rekap bisa diunduh sebagai CSV.
@@ -37,7 +41,7 @@ Jika data publik tidak memuat kunci, perangkat admin yang baru tidak dapat mengu
 Mohon dibaca sebelum dipakai untuk ujian resmi:
 
 - **Penting saat pertama kali deploy:** bank soal awal di `data/data.js` berisi kunci jawaban agar admin dapat mengelola dan menilai soal. Lakukan setup admin dan terbitkan ulang `data.js` melalui Pengaturan dengan opsi kunci jawaban tidak dicentang. File hasil terbitan itulah yang harus dipakai untuk akses siswa. Jangan bagikan file sumber awal kepada siswa.
-- **Kata sandi bukan benteng keamanan.** `data.js` dapat diunduh siapa pun, termasuk hash kata sandi (PBKDF2-SHA256, 150.000 iterasi). Kata sandi hanya mencegah salah masuk akun, bukan penyerang yang bertekad.
+- **Tidak ada autentikasi.** Halaman pengelola terbuka untuk semua pengunjung. `data.js` dapat diunduh siapa pun. Jangan mengunggah data pribadi siswa atau menggunakan situs ini untuk ujian yang memerlukan kerahasiaan.
 - **Tidak ada pembatasan percobaan login** dan tidak ada log pusat.
 - **Waktu ujian memakai jam perangkat siswa.** Siswa yang mengubah jam bisa memperpanjang waktu. Berkas yang dikumpulkan melewati durasi ditandai ⚠ saat diimpor, tetapi tidak ditolak.
 - **Jawaban bisa dipalsukan** dengan mengedit berkas hasil sebelum dikirim. Impor hanya memastikan siswa, paket ujian, dan soal cocok.
